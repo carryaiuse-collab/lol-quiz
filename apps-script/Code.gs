@@ -31,7 +31,9 @@ function doGet(e) {
     var action = (e && e.parameter && e.parameter.action) || 'leaderboard';
     if (action !== 'leaderboard') return json({ ok: false, error: 'unknown_action' });
     var title = ((e.parameter && e.parameter.title) || '').toString().slice(0, 200);
-    return json({ ok: true, rows: readLeaderboard_(title) });
+    var limit = Math.min(Math.max(parseInt((e.parameter && e.parameter.limit) || LEADERBOARD_LIMIT, 10) || LEADERBOARD_LIMIT, 1), 100);
+    var board = readLeaderboard_(title, limit);
+    return json({ ok: true, rows: board.rows, total: board.total, serverTime: new Date().toISOString() });
   } catch (err) {
     return json({ ok: false, error: 'server_error', detail: String(err).slice(0, 200) });
   }
@@ -147,7 +149,7 @@ function sheet_() {
 
 function appendResult_(d) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);   // a room full of people can finish at once
   try {
     var sh = sheet_();
     if (sh.getLastRow() > MAX_ROWS) throw new Error('sheet_full');
@@ -157,10 +159,10 @@ function appendResult_(d) {
   }
 }
 
-function readLeaderboard_(title) {
+function readLeaderboard_(title, limit) {
   var sh = sheet_();
   var last = sh.getLastRow();
-  if (last < 2) return [];
+  if (last < 2) return { rows: [], total: 0 };
 
   var values = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
   var idx = {};
@@ -187,7 +189,7 @@ function readLeaderboard_(title) {
     return a.timeTakenSec - b.timeTakenSec;
   });
 
-  return rows.slice(0, LEADERBOARD_LIMIT);
+  return { rows: rows.slice(0, limit || LEADERBOARD_LIMIT), total: rows.length };
 }
 
 // ---------------------------------------------------------------- helpers
