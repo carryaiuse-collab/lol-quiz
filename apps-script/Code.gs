@@ -50,7 +50,7 @@ function doPost(e) {
     var clean = validate_(body);
     if (clean.error) return json({ ok: false, error: clean.error });
 
-    if (isDuplicate_(clean.data)) return json({ ok: true, deduped: true });
+    if (isDuplicate_(clean.data, clean.submissionId)) return json({ ok: true, deduped: true });
 
     appendResult_(clean.data);
     return json({ ok: true });
@@ -94,7 +94,10 @@ function validate_(b) {
     try { detail = JSON.stringify(b.answerDetail).slice(0, 20000); } catch (ignore) { detail = ''; }
   }
 
+  var submissionId = String(b.submissionId == null ? '' : b.submissionId).slice(0, 64);
+
   return {
+    submissionId: submissionId,
     data: {
       createdAt: new Date(),                 // 伺服器時鐘，不採用前端送的日期
       playerName: name,
@@ -118,16 +121,20 @@ function toInt_(v) {
 }
 
 /**
- * 只擋「同一個人、同一個成績、一分鐘內重複送出」——也就是連點或網路重試。
+ * Catches a client retrying the same submission, not two people who happen to
+ * match. The client sends a per-attempt submissionId; only if it is missing do
+ * we fall back to hashing the result itself, which at a live event can collide
+ * between two different people with short names and the same score and time.
+ *
  * 刻意不做全域速率限制：活動現場很多人會在同一分鐘內答完，擋掉真實玩家比較嚴重。
  */
-function isDuplicate_(d) {
+function isDuplicate_(d, submissionId) {
   var cache = CacheService.getScriptCache();
+  var basis = submissionId
+    ? 'id:' + submissionId
+    : [d.playerName, d.score, d.timeTakenSec, d.quizTitle].join('|');
   var key = 'dup_' + Utilities.base64EncodeWebSafe(
-    Utilities.computeDigest(
-      Utilities.DigestAlgorithm.MD5,
-      [d.playerName, d.score, d.timeTakenSec, d.quizTitle].join('|')
-    )
+    Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, basis)
   );
   if (cache.get(key)) return true;
   cache.put(key, '1', DEDUPE_SECONDS);

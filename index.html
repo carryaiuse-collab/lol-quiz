@@ -455,12 +455,27 @@ $('next-btn').addEventListener('click',async()=>{current++;if(current<QUESTIONS[
 
 async function showResult(){await burnTo('screen-result');const rw=document.querySelector('.result-wrap');rw.classList.remove('reveal');void rw.offsetWidth;rw.classList.add('reveal');const t=T(),rank=getRankObj(score),correct=answers.filter(a=>a.isCorrect).length;const badge=$('rank-badge');badge.style.color=badge.style.borderColor=rank.color;$('rank-icon').textContent=rank.icon;$('rank-name').textContent=rank.name;countUp($('score-big'),score);$('score-big').style.color=rank.color;$('correct-count').innerHTML=t.correctCount(correct,answers.length);$('time-taken').textContent=t.timeTaken(fmtTime(elapsedSec));$('ui-score-sub').textContent=t.scoreSub;$('ui-share-title').textContent=t.shareTitle;$('btn-copy').textContent=t.btnCopy;$('btn-result-lb').textContent=t.btnResultLb;$('btn-retry').textContent=t.btnRetry;$('detail-toggle').textContent=t.detailShow;$('rank-scale').innerHTML=RANK_BASE.map((r,i)=>`<div class="rank-pip${score>=r.min?' active':''}" style="background:${r.color};--d:${i*80}ms" title="${T().rankNames[i]}"></div>`).join('');setDbStatus('saving',t.dbSaving);
   if(!API_READY){setDbStatus('err',t.dbErr);console.warn('API endpoint not configured');return}
+  // one id per completed quiz, reused across retries so a retry is recognised
+  // as the same submission rather than counted twice
+  const submissionId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));
   try{
-    const payload={playerName,score,rankName:rank.name,rankIcon:rank.icon,correctCount:correct,totalQuestions:answers.length,timeTakenSec:elapsedSec,quizTitle:QUIZ_TITLE[lang],lang,answerDetail:answers.map((a,i)=>({no:i+1,question:a.questionText,selected:a.selected,yourAnswer:a.selectedText,correct:a.correct,answer:a.correctText,isCorrect:a.isCorrect}))};
+    const payload={playerName,score,rankName:rank.name,rankIcon:rank.icon,correctCount:correct,totalQuestions:answers.length,timeTakenSec:elapsedSec,quizTitle:QUIZ_TITLE[lang],lang,answerDetail:answers.map((a,i)=>({no:i+1,question:a.questionText,selected:a.selected,yourAnswer:a.selectedText,correct:a.correct,answer:a.correctText,isCorrect:a.isCorrect})),submissionId};
     // text/plain 讓瀏覽器視為簡單請求，避免 Apps Script 不支援的 CORS preflight
-    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
-    const out=await res.json();
-    if(!out.ok)throw new Error(out.error||'save_failed');
+    // 現場幾百人同時交卷時後端會排隊，暫時性錯誤重試兩次；
+    // 欄位驗證失敗屬永久錯誤，重試無意義，直接放棄
+    const FATAL=['score_mismatch','bad_total','bad_correct','bad_score','bad_time','bad_title','not_integer','bad_json','bad_payload'];
+    let saved=false,lastErr=null;
+    for(let attempt=0;attempt<3&&!saved;attempt++){
+      if(attempt)await new Promise(r=>setTimeout(r,attempt*1500));
+      try{
+        const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+        const out=await res.json();
+        if(out.ok){saved=true;break}
+        lastErr=out.error||'save_failed';
+        if(FATAL.includes(lastErr))break;
+      }catch(e){lastErr=e}
+    }
+    if(!saved)throw lastErr;
     setDbStatus('saved',t.dbSaved)
   }catch(err){console.error('Score save failed:',err);setDbStatus('err',t.dbErr)}
   const shareText=T().shareText(QUIZ_TITLE[lang],rank.icon,rank.name,score,fmtTime(elapsedSec)),shareEnc=encodeURIComponent(shareText);
