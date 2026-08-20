@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LCP 鐵粉段位賽：召喚師終極知識挑戰 | LCP Ranked Fan Quiz</title>
+  <meta name="description" content="十道題目，考驗你的 LCP 知識。答完看看你能拿到什麼段位，並登上公開排行榜。" />
+  <meta name="theme-color" content="#0f0d0c" />
+  <link rel="canonical" href="https://carryaiuse-collab.github.io/lol-quiz/" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔥%3C/text%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LCP Ranked Fan Quiz" />
+  <meta property="og:title" content="LCP 鐵粉段位賽：召喚師終極知識挑戰" />
+  <meta property="og:description" content="十道題目，考驗你的 LCP 知識。你能拿到什麼段位？" />
+  <meta property="og:url" content="https://carryaiuse-collab.github.io/lol-quiz/" />
+  <meta property="og:image" content="https://carryaiuse-collab.github.io/lol-quiz/bg.jpg" />
+  <meta property="og:image:width" content="1920" />
+  <meta property="og:image:height" content="1080" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LCP 鐵粉段位賽：召喚師終極知識挑戰" />
+  <meta name="twitter:description" content="十道題目，考驗你的 LCP 知識。你能拿到什麼段位？" />
+  <meta name="twitter:image" content="https://carryaiuse-collab.github.io/lol-quiz/bg.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Inter:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ---------- tokens : dark only ---------- */
+    :root {
+      color-scheme: dark;
+      --bg-primary:#1c1917; --bg-secondary:#26211f; --bg-tertiary:#0f0d0c;
+      --text-primary:#f5f2ef; --text-secondary:#b3a79e; --text-tertiary:#8a7f77;
+      --border-light:rgba(255,255,255,0.10); --border-mid:rgba(255,255,255,0.20);
+      --radius-md:10px; --radius-lg:16px;
+
+      /* ember accent, pulled from the artwork */
+      --ember-gold:#F7B733; --ember-orange:#F2762E; --ember-lava:#D8412F;
+      --ember-grad:linear-gradient(135deg,#F7B733 0%,#F2762E 52%,#D8412F 100%);
+      --ember-line:rgba(247,183,51,.55);
+      --ember-tint:rgba(242,118,46,.10);
+
+      /* glass */
+      --glass-bg:rgba(28,24,22,.52);
+      --glass-bg-strong:rgba(22,19,17,.72);
+      --glass-border:rgba(255,255,255,.12);
+      --glass-blur:saturate(150%) blur(20px);
+      --glass-shadow:0 20px 44px -24px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.07);
+
+      --green-bg:rgba(16,185,129,.15); --green-text:#6ee7b7; --green-border:rgba(16,185,129,.55);
+      --red-bg:rgba(220,38,38,.15); --red-text:#fca5a5; --red-border:rgba(248,113,113,.55);
+
+      --page-bg-image:url('bg.jpg');
+    }
+
+    body { font-family:'Noto Sans TC','Inter',sans-serif; background:var(--bg-tertiary); color:var(--text-primary); min-height:100vh; padding:2rem 1rem 5rem; }
+    body::before { content:''; position:fixed; inset:0; z-index:-1; background-image:var(--page-bg-image); background-size:cover; background-position:center center; background-repeat:no-repeat; transform-origin:center center; will-change:transform; animation:bgDrift 44s ease-in-out infinite alternate; }
+    @keyframes bgDrift { from{transform:scale(1)} to{transform:scale(1.07)} }
+    body.lang-en { font-family:'Inter',sans-serif; }
+    #app { max-width:660px; margin:0 auto; }
+    .screen { display:none; }
+    .screen.active { display:block; animation:fadein .28s ease; }
+    @keyframes fadein { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+    /* shared glass surface */
+    .card, .name-wrap, .result-wrap {
+      position:relative; border-radius:var(--radius-lg); overflow:hidden;
+      background:var(--glass-bg);
+      -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+      border:1px solid var(--glass-border);
+      box-shadow:var(--glass-shadow);
+    }
+    .card::after, .name-wrap::after, .result-wrap::after {
+      content:''; position:absolute; top:0; left:14%; right:14%; height:1px;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);
+    }
+
+    :focus-visible { outline:2px solid var(--ember-gold); outline-offset:2px; border-radius:6px; }
+
+    .lang-bar { display:flex; justify-content:flex-end; margin-bottom:1.25rem; }
+    .lang-btn { display:flex; align-items:center; gap:6px; padding:7px 15px; border-radius:50px; border:1px solid var(--glass-border); background:var(--glass-bg); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); color:var(--text-secondary); font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; transition:border-color .16s ease, color .16s ease, transform .16s ease; }
+    .lang-btn:hover { border-color:var(--ember-line); color:var(--text-primary); transform:translateY(-1px); }
+    .lang-flag { font-size:16px; }
+
+    .card { padding:1.5rem; margin-bottom:1rem; }
+
+    /* lava edge : only on the card holding the live question */
+    @supports ((-webkit-mask-composite:xor) or (mask-composite:exclude)) {
+      #screen-quiz .card::before {
+        content:''; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none;
+        background:linear-gradient(115deg,rgba(247,183,51,0) 0%,rgba(247,183,51,.7) 9%,rgba(216,65,47,.7) 17%,rgba(247,183,51,0) 27%,rgba(247,183,51,0) 100%);
+        background-size:300% 100%;
+        -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite:xor; mask-composite:exclude;
+        animation:lavaEdge 9s linear infinite;
+      }
+    }
+    @keyframes lavaEdge { from{background-position:0% 50%} to{background-position:300% 50%} }
+
+    /* primary action : solid ember, the only glowing thing on screen */
+    .btn-primary { position:relative; overflow:hidden; width:100%; padding:14px; background:var(--ember-grad); color:#1b0f05; border:none; border-radius:var(--radius-lg); font-size:15px; font-weight:700; letter-spacing:.02em; font-family:inherit; cursor:pointer; box-shadow:0 12px 30px -14px rgba(242,118,46,.95), inset 0 1px 0 rgba(255,255,255,.38); transition:transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+    .btn-primary:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 18px 40px -14px rgba(242,118,46,1), inset 0 1px 0 rgba(255,255,255,.5); filter:saturate(112%); }
+    .btn-primary:active:not(:disabled) { transform:translateY(0); filter:brightness(.94); }
+    .btn-primary:disabled { background:var(--glass-bg-strong); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); color:var(--text-tertiary); box-shadow:inset 0 0 0 1px var(--glass-border); cursor:not-allowed; }
+    .btn-primary::before { content:''; position:absolute; top:0; left:-150%; width:55%; height:100%; pointer-events:none; transform:skewX(-18deg); background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.5) 50%,transparent 100%); }
+    .btn-primary:hover:not(:disabled)::before { animation:sheen .9s ease-out; }
+    .btn-primary:disabled::before { display:none; }
+    @keyframes sheen { from{left:-150%} to{left:150%} }
+
+    /* secondary actions : glass outline */
+    .ghost-btn, .next-btn, .retry-btn, .back-btn, .share-copy {
+      border:1px solid var(--glass-border); background:var(--glass-bg);
+      -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+      color:var(--text-primary); font-family:inherit; cursor:pointer;
+      transition:border-color .16s ease, background .16s ease, transform .16s ease, color .16s ease;
+    }
+    .ghost-btn:hover, .next-btn:hover, .retry-btn:hover, .back-btn:hover, .share-copy:hover {
+      border-color:var(--ember-line); background:var(--ember-tint); color:var(--text-primary); transform:translateY(-1px);
+    }
+    .ghost-btn { width:100%; margin-top:.75rem; padding:12px; border-radius:var(--radius-md); color:var(--text-secondary); font-size:13px; }
+
+    .name-wrap { max-width:420px; margin:0 auto; padding:2rem 1.75rem 1.75rem; text-align:center; }
+    .lol-logo { font-family:'Playfair Display',serif; font-size:34px; margin-bottom:.3rem; line-height:1.25; background:linear-gradient(180deg,#fffaf3 0%,#f3d9b4 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .lol-logo span { -webkit-text-fill-color:currentColor; }
+    .lol-sub { font-size:13px; color:var(--text-secondary); margin-bottom:1.5rem; }
+    .firebase-badge { display:inline-flex; align-items:center; gap:6px; font-size:11px; padding:5px 14px; border-radius:50px; background:var(--glass-bg-strong); color:var(--text-secondary); border:1px solid var(--glass-border); margin-bottom:1.75rem; }
+    .firebase-badge .dot { width:6px; height:6px; border-radius:50%; background:#10b981; box-shadow:0 0 8px #10b981; }
+    .name-label { font-size:13px; color:var(--text-secondary); display:block; margin-bottom:6px; text-align:left; }
+    .name-input { width:100%; font-size:15px; padding:12px 14px; border:1px solid var(--glass-border); border-radius:var(--radius-md); background:rgba(0,0,0,.28); color:var(--text-primary); font-family:inherit; outline:none; margin-bottom:1rem; display:block; transition:border-color .16s ease, box-shadow .16s ease; }
+    .name-input::placeholder { color:var(--text-tertiary); }
+    .name-input:focus { border-color:var(--ember-line); box-shadow:0 0 0 3px rgba(242,118,46,.16); }
+
+    .quiz-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+    .quiz-title-sm { font-size:14px; font-weight:500; max-width:60%; }
+    .timer-badge { font-size:14px; font-weight:600; background:var(--glass-bg-strong); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); padding:6px 16px; border-radius:50px; border:1px solid var(--glass-border); min-width:66px; text-align:center; font-variant-numeric:tabular-nums; transition:background .2s ease, color .2s ease, border-color .2s ease; }
+    .timer-badge.warn { background:rgba(245,158,11,.18); color:#fcd34d; border-color:rgba(252,211,77,.5); }
+    .timer-badge.danger { background:var(--red-bg); color:var(--red-text); border-color:var(--red-border); box-shadow:0 0 18px -6px rgba(248,113,113,.8); }
+
+    .progress-wrap { margin-bottom:1.25rem; }
+    .progress-bar { height:6px; background:rgba(0,0,0,.4); border:1px solid var(--glass-border); border-radius:4px; overflow:hidden; }
+    .progress-fill { height:100%; background:var(--ember-grad); border-radius:4px; box-shadow:0 0 14px -2px rgba(242,118,46,.9); transition:width .45s cubic-bezier(.4,0,.2,1); }
+    .prog-label { font-size:12px; color:var(--text-secondary); margin-top:6px; }
+
+    .question-text { font-size:17px; font-weight:500; line-height:1.65; margin-bottom:1.25rem; }
+    .options-grid { display:flex; flex-direction:column; gap:9px; }
+    .opt-btn { padding:13px 16px; border:1px solid var(--glass-border); border-radius:12px; background:rgba(255,255,255,.045); color:var(--text-primary); font-size:14px; line-height:1.6; font-family:inherit; cursor:pointer; text-align:left; display:flex; align-items:flex-start; gap:12px; transition:border-color .16s ease, background .16s ease, transform .16s ease; }
+    .opt-btn:hover:not(:disabled) { border-color:var(--ember-line); background:var(--ember-tint); transform:translateX(3px); }
+    .opt-btn:hover:not(:disabled) .opt-circle { border-color:var(--ember-gold); color:var(--ember-gold); opacity:1; }
+    .opt-btn.correct { border-color:var(--green-border)!important; background:var(--green-bg)!important; color:var(--green-text)!important; box-shadow:0 0 22px -8px rgba(16,185,129,.9); }
+    .opt-btn.wrong { border-color:var(--red-border)!important; background:var(--red-bg)!important; color:var(--red-text)!important; box-shadow:0 0 22px -8px rgba(248,113,113,.9); }
+    .opt-btn:disabled { cursor:default; transform:none; }
+    .opt-circle { width:26px; height:26px; border-radius:50%; border:1.5px solid currentColor; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; opacity:.6; transition:border-color .16s ease, color .16s ease, opacity .16s ease; }
+
+    .feedback-bar { padding:12px 16px; border-radius:12px; font-size:14px; font-weight:500; margin:1rem 0; display:none; border:1px solid transparent; }
+    .feedback-bar.show { display:block; animation:fadein .25s ease; }
+    .feedback-bar.ok { background:var(--green-bg); color:var(--green-text); border-color:var(--green-border); }
+    .feedback-bar.no { background:var(--red-bg); color:var(--red-text); border-color:var(--red-border); }
+    .next-btn { width:100%; padding:13px; border-radius:12px; font-size:14px; font-weight:500; display:none; }
+    .next-btn.show { display:block; }
+
+    .result-wrap { text-align:center; padding:1.75rem 1.5rem; }
+    .rank-badge { margin:0 auto 1.25rem; width:118px; height:118px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; border:3px solid currentColor; background:rgba(0,0,0,.3); box-shadow:0 0 40px -8px currentColor, inset 0 0 26px -14px currentColor; }
+    .rank-icon { font-size:42px; line-height:1; }
+    .rank-lbl { font-size:12px; font-weight:600; margin-top:4px; letter-spacing:.06em; }
+    .score-big { font-family:'Playfair Display',serif; font-size:68px; font-weight:700; line-height:1; margin-bottom:.2rem; text-shadow:0 0 34px rgba(0,0,0,.6); }
+    .score-sub { font-size:13px; color:var(--text-secondary); margin-bottom:.4rem; }
+    .correct-count { font-size:15px; margin-bottom:.25rem; }
+    .correct-count span { font-weight:700; color:var(--ember-gold); }
+    .time-taken { font-size:13px; color:var(--text-secondary); margin-bottom:1.5rem; }
+
+    .db-status { display:inline-flex; align-items:center; gap:7px; font-size:12px; padding:6px 14px; border-radius:50px; background:var(--glass-bg-strong); color:var(--text-secondary); border:1px solid var(--glass-border); margin-bottom:1.25rem; }
+    .db-status .dot { width:7px; height:7px; border-radius:50%; background:#a8a29e; }
+    .db-status.saving .dot { background:#F59E0B; box-shadow:0 0 8px #F59E0B; animation:pulse 1.1s ease-in-out infinite; }
+    .db-status.saved .dot { background:#10b981; box-shadow:0 0 8px #10b981; }
+    .db-status.err .dot { background:#DC2626; box-shadow:0 0 8px #DC2626; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+    .rank-scale { display:flex; gap:4px; justify-content:center; margin:0 auto 1.5rem; max-width:480px; }
+    .rank-pip { height:6px; border-radius:3px; flex:1; opacity:.18; transition:opacity .3s ease, transform .3s ease; }
+    .rank-pip.active { opacity:1; transform:scaleY(1.8); }
+
+    .share-section { margin-top:1.5rem; }
+    .share-section h3 { font-size:13px; color:var(--text-secondary); margin-bottom:.9rem; }
+    .share-btns { display:flex; gap:9px; justify-content:center; flex-wrap:wrap; }
+    .share-btn { padding:10px 20px; border-radius:50px; border:none; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:transform .16s ease, box-shadow .16s ease, filter .16s ease; }
+    .share-btn:hover { transform:translateY(-2px); }
+    .share-ig { background:linear-gradient(135deg,#F7B733,#d62976 55%,#962fbf); color:#fff; box-shadow:0 10px 26px -14px rgba(214,41,118,.95); }
+    .share-ig:hover { box-shadow:0 16px 32px -14px rgba(214,41,118,1); }
+    .share-th { background:#0a0a0a; color:#fff; border:1px solid rgba(255,255,255,.22); }
+    .share-th:hover { border-color:rgba(255,255,255,.45); }
+    .share-copy { color:var(--text-primary); border:1px solid var(--glass-border); }
+    .retry-btn { margin:1rem .25rem 0; padding:11px 24px; border-radius:50px; font-size:14px; }
+    .back-btn { padding:8px 18px; border-radius:50px; color:var(--text-secondary); font-size:13px; }
+
+    .detail-toggle { margin-top:1.5rem; font-size:13px; color:var(--text-secondary); cursor:pointer; display:inline-block; border-bottom:1px solid var(--border-mid); padding-bottom:2px; transition:color .16s ease, border-color .16s ease; }
+    .detail-toggle:hover { color:var(--ember-gold); border-color:var(--ember-line); }
+    .detail-list { margin-top:1rem; text-align:left; display:none; }
+    .detail-list.show { display:block; }
+    .detail-item { padding:11px 14px; border-radius:10px; font-size:13px; line-height:1.6; margin-bottom:6px; display:flex; align-items:flex-start; gap:10px; border:1px solid transparent; }
+    .detail-item.ok { background:var(--green-bg); color:var(--green-text); border-color:rgba(16,185,129,.3); }
+    .detail-item.no { background:var(--red-bg); color:var(--red-text); border-color:rgba(248,113,113,.3); }
+    .d-icon { flex-shrink:0; font-weight:700; }
+    .d-q { flex:1; }
+    .d-ans { font-size:12px; margin-top:3px; opacity:.72; }
+
+    .lb-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+    .lb-header h2 { font-size:18px; font-weight:600; }
+    .lb-table { width:100%; border-collapse:collapse; font-size:14px; }
+    .lb-table th { font-size:12px; font-weight:500; color:var(--text-secondary); padding:9px 10px; text-align:left; border-bottom:1px solid var(--border-light); letter-spacing:.04em; }
+    .lb-table td { padding:11px 10px; border-bottom:1px solid var(--border-light); vertical-align:middle; }
+    .lb-table tbody tr { transition:background .16s ease; }
+    .lb-table tbody tr:hover { background:rgba(255,255,255,.045); }
+    .lb-table tr:last-child td { border-bottom:none; }
+    .lb-name-main { font-weight:500; font-size:14px; }
+    .lb-name-date { font-size:11px; color:var(--text-tertiary); margin-top:1px; }
+    .lb-rank-num { font-size:13px; color:var(--text-tertiary); font-weight:600; }
+    .lb-score-val { font-size:16px; font-weight:700; color:var(--ember-gold); }
+    .lb-meta { font-size:12px; color:var(--text-secondary); }
+    .lb-loading { text-align:center; padding:2rem; color:var(--text-secondary); font-size:14px; }
+    .lb-empty { text-align:center; padding:2rem; color:var(--text-secondary); font-size:14px; line-height:1.7; }
+    code { font-size:12px; background:rgba(0,0,0,.4); border:1px solid var(--glass-border); padding:2px 6px; border-radius:4px; }
+
+    /* no backdrop-filter support : fall back to solid panels */
+    @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+      .card, .name-wrap, .result-wrap, .lang-btn, .timer-badge, .ghost-btn, .next-btn, .retry-btn, .back-btn, .share-copy { background:rgba(20,17,15,.92); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation:none!important; transition-duration:.001ms!important; }
+    }
+    @media (max-width:520px) {
+      body { padding:1.25rem .85rem 4rem; }
+      .name-wrap { padding:1.75rem 1.25rem 1.5rem; }
+      .result-wrap { padding:1.5rem 1rem; }
+      .lol-logo { font-size:27px; }
+      .score-big { font-size:56px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="screen-name" class="screen active">
+    <div class="lang-bar"><button class="lang-btn" id="btn-lang"><span class="lang-flag" id="lang-flag">🇺🇸</span><span id="lang-label">English</span></button></div>
+    <div class="name-wrap">
+      <div class="lol-logo" id="ui-logo"></div>
+      <div class="lol-sub" id="ui-sub"></div>
+      <div class="firebase-badge"><span class="dot"></span><span id="ui-db-badge"></span></div>
+      <label class="name-label" id="ui-name-label" for="player-name"></label>
+      <input class="name-input" id="player-name" type="text" maxlength="20" />
+      <button class="btn-primary" id="btn-enter" disabled></button>
+      <button class="ghost-btn" id="btn-view-lb"></button>
+    </div>
+  </div>
+
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-top"><span class="quiz-title-sm" id="quiz-title-display"></span><span class="timer-badge" id="timer-badge">0:00</span></div>
+    <div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div><div class="prog-label" id="prog-label"></div></div>
+    <div class="card"><div class="question-text" id="question-text"></div><div class="options-grid" id="options-grid"></div></div>
+    <div class="feedback-bar" id="feedback-bar"></div><button class="next-btn" id="next-btn"></button>
+  </div>
+
+  <div id="screen-result" class="screen">
+    <div class="result-wrap">
+      <div class="rank-badge" id="rank-badge"><div class="rank-icon" id="rank-icon"></div><div class="rank-lbl" id="rank-name"></div></div>
+      <div class="score-big" id="score-big"></div><div class="score-sub" id="ui-score-sub"></div><div class="correct-count" id="correct-count"></div><div class="time-taken" id="time-taken"></div>
+      <div class="db-status" id="db-status"><span class="dot"></span><span id="db-status-text"></span></div>
+      <div class="rank-scale" id="rank-scale"></div>
+      <div class="share-section"><h3 id="ui-share-title"></h3><div class="share-btns"><button class="share-btn share-ig" id="btn-ig">📸 Instagram</button><button class="share-btn share-th" id="btn-th">🧵 Threads</button><button class="share-btn share-copy" id="btn-copy"></button></div></div>
+      <div><button class="retry-btn" id="btn-result-lb"></button><button class="retry-btn" id="btn-retry"></button></div>
+      <div class="detail-toggle" id="detail-toggle"></div><div class="detail-list" id="detail-list"></div>
+    </div>
+  </div>
+
+  <div id="screen-leaderboard" class="screen">
+    <div class="lb-header"><h2 id="ui-lb-title"></h2><button class="back-btn" id="btn-back"></button></div>
+    <div class="card" style="padding:1rem"><div id="lb-content" class="lb-loading"></div></div>
+  </div>
+</div>
+
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyAwnLugE8J0evmllr4D_aLz3Q1-Od2hsdc",
+  authDomain:"lol-quiz-8d3bd.firebaseapp.com",
+  projectId:"lol-quiz-8d3bd",
+  storageBucket:"lol-quiz-8d3bd.firebasestorage.app",
+  messagingSenderId:"416645713439",
+  appId:"1:416645713439:web:2692fa95e5eda8f8860f2a",
+  measurementId:"G-4W47WEVQN7"
+});
+const db=firebase.firestore();
+const COLLECTION='quiz_results';
+
+const STRINGS={
+  zh:{
+    logo:'LCP 鐵粉段位賽：召喚師終極知識挑戰<br><span style="font-size:18px;color:var(--text-secondary)">League Championship Pacific</span>',
+    sub:'十道題目，考驗你的 LCP 知識！',dbBadge:'Firebase 資料庫已連線',nameLabel:'你的暱稱（將顯示在排行榜）',namePlaceholder:'輸入你的名稱...',btnEnter:'開始挑戰 →',btnLb:'🏆 查看排行榜',langFlag:'🇺🇸',langLabel:'English',
+    progLabel:(cur,tot)=>`第 ${cur} 題 / 共 ${tot} 題`,feedbackOk:'✓ 答對了！',feedbackNo:(l,t)=>`✗ 答錯了，正確答案是 ${l}：${t}`,nextBtn:'下一題 →',finishBtn:'查看結果 →',scoreSub:'總分',correctCount:(c,t)=>`答對 <span>${c}</span> 題 / 共 ${t} 題`,timeTaken:t=>`⏱ 作答時間：${t}`,dbSaving:'正在儲存成績...',dbSaved:'✓ 成績已儲存至 Firebase',dbErr:'⚠ 儲存失敗（請檢查 Firebase 規則或網路）',shareTitle:'分享你的成績',btnCopy:'📋 複製成績',btnCopied:'✓ 已複製！',btnResultLb:'🏆 查看排行榜',btnRetry:'↺ 重新挑戰',detailShow:'查看詳細解答',detailHide:'收起解答',detailAns:(s,st,c,ct)=>`你的答案：${s} ${st}　正確：${c} ${ct}`,lbTitle:'🏆 排行榜',btnBack:'← 返回',lbLoading:'載入中...',lbEmpty:'還沒有人完成測驗，成為第一名吧！🎉',lbAnon:'匿名',lbPts:' 分',lbQCount:(c,t)=>`${c}/${t} 題`,lbCols:['名次','玩家','段位','分數','時間','答對'],lbErr:'⚠ 載入失敗。請至 Firebase Console → Firestore → 索引，確認複合索引設定。',rankNames:['鐵牌','銅牌','銀牌','白金','鑽石','菁英'],dateLocale:'zh-TW',shareText:(title,icon,name,score,time)=>`我在《${title}》獲得了 ${icon} ${name}！\n得了 ${score} 分，作答時間 ${time}，你也來挑戰！`},
+  en:{
+    logo:'LCP Ranked Fan Quiz: The Ultimate Lore Challenge<br><span style="font-size:18px;color:var(--text-secondary)">League of Legends Championship Pacific</span>',
+    sub:'Ten questions to test your LCP knowledge!',dbBadge:'Firebase database connected',nameLabel:'Your nickname (shown on leaderboard)',namePlaceholder:'Enter your name...',btnEnter:'Start Challenge →',btnLb:'🏆 Leaderboard',langFlag:'🇹🇼',langLabel:'中文',
+    progLabel:(cur,tot)=>`Q${cur} / ${tot}`,feedbackOk:'✓ Correct!',feedbackNo:(l,t)=>`✗ Wrong! Correct answer: ${l}: ${t}`,nextBtn:'Next →',finishBtn:'See Results →',scoreSub:'Total Score',correctCount:(c,t)=>`<span>${c}</span> correct out of ${t} questions`,timeTaken:t=>`⏱ Time: ${t}`,dbSaving:'Saving score...',dbSaved:'✓ Score saved to Firebase',dbErr:'⚠ Save failed (check Firebase rules or network)',shareTitle:'Share Your Score',btnCopy:'📋 Copy Score',btnCopied:'✓ Copied!',btnResultLb:'🏆 Leaderboard',btnRetry:'↺ Play Again',detailShow:'View Answer Details',detailHide:'Hide Details',detailAns:(s,st,c,ct)=>`Your answer: ${s} ${st} — Correct: ${c} ${ct}`,lbTitle:'🏆 Leaderboard',btnBack:'← Back',lbLoading:'Loading...',lbEmpty:'No results yet — be the first! 🎉',lbAnon:'Anonymous',lbPts:' pts',lbQCount:(c,t)=>`${c}/${t}`,lbCols:['Rank','Player','Tier','Score','Time','Correct'],lbErr:'⚠ Load failed. Please check your Firebase Firestore composite index.',rankNames:['Iron','Bronze','Silver','Platinum','Diamond','Challenger'],dateLocale:'en-US',shareText:(title,icon,name,score,time)=>`I got ${icon} ${name} in "${title}"!\nScore: ${score} pts | Time: ${time} — Can you beat me?`}
+};
+
+const RANK_BASE=[
+  {min:0,max:19,icon:'🌑',color:'#52525B'},
+  {min:20,max:39,icon:'🥉',color:'#B45309'},
+  {min:40,max:59,icon:'🥈',color:'#9CA3AF'},
+  {min:60,max:79,icon:'💎',color:'#0891B2'},
+  {min:80,max:99,icon:'💠',color:'#7C3AED'},
+  {min:100,max:100,icon:'🌟',color:'#F59E0B'}
+];
+
+const QUESTIONS={
+  zh:[
+    {q:'在英雄聯盟現行遊戲內容中，若隊伍在召喚峽谷中成功擊殺「遠古巨龍（Elder Dragon）」，全隊將獲得持續一段時間的強大 Buff。請問該 Buff 的核心效果為何？',opts:{A:'當敵方英雄生命值低於特定比例（20%）時，會直接觸發巨龍聖化將其斬殺',B:'直接秒殺所有敵方防禦塔',C:'讓全隊小兵體積變大並免疫魔法傷害',D:'全隊英雄立刻復活且沒有冷卻時間'},correct:'A'},
+    {q:'下列英雄聯盟中的道具，何者價錢最高？',opts:{A:'狂霸血甲',B:'嗜血者',C:'三相之力',D:'黯影之炎'},correct:'B'},
+    {q:'LCP（太平洋職業聯賽）作為亞太地區的電競賽事，其最初成立時，是由包含 PCS、VCS（越南）以及哪一個賽區的大幅整合與升級而來？',opts:{A:'LJL（日本賽區）',B:'LLA（拉丁美洲賽區）',C:'CBLOL（巴西賽區）',D:'LCK（韓國賽區）'},correct:'A'},
+    {q:'以下哪位選手擁有在 LMS、PCS 與 LCP 三個賽區出戰過的經歷？',opts:{A:'SofM',B:'Momo',C:'REST',D:'Woody'},correct:'C'},
+    {q:'目前 LCP 賽區最年長的現役選手是？',opts:{A:'Feng',B:'Kiaya',C:'Hizto',D:'Evi'},correct:'D'},
+    {q:'LCP 歷史上，曾有哪些隊伍在單一賽季達成全勝紀錄？',opts:{A:'CFO & PSG',B:'FW & AHQ',C:'TSW & SHG',D:'CFO & TSW'},correct:'D'},
+    {q:'在現役 LCP 打野選手中，何者在 S16 賽季的首殺參與率是最高的呢？',opts:{A:'Gury',B:'Husha',C:'Cirtus',D:'Van1'},correct:'B'},
+    {q:'下列何者未曾擔任過 LCP 隊伍的教練？',opts:{A:'WarHorse',B:'BigKoro',C:'Darktharr',D:'Paz'},correct:'C'},
+    {q:'LCP 成立以來，正賽的第一個擊殺是由哪位選手擊殺哪位選手取得的呢？',opts:{A:'CFO Doggo 擊殺 MVK SiuLoong',B:'GAM Kiaya 擊殺 SHG Marble',C:'TSW Eddie 擊殺 DFM Kakkun',D:'TLN Karsa 擊殺 CHF JimieN'},correct:'A'},
+    {q:'LCP（英雄聯盟太平洋職業聯賽）是哪幾個英文單字的簡稱呢？',opts:{A:'League of Legends Competitive Pacific',B:'League of Legends Champions Pacific',C:'League of Legends Asia-Pacific',D:'League of Legends Championship Pacific'},correct:'D'}
+  ],
+  en:[
+    {q:'In the current League of Legends gameplay, if a team successfully slays the "Elder Dragon" on Summoner\'s Rift, the entire team gains a powerful temporary buff. What is the core effect of this buff?',opts:{A:'Executing enemy champions via Dragon Aspect when their health drops below a specific threshold (20%)',B:'Instantly destroying all enemy turrets',C:'Increasing the size of all friendly minions and granting them magic immunity',D:'Instantly reviving all dead friendly champions with no cooldown'},correct:'A'},
+    {q:'Which of the following League of Legends items has the highest gold cost?',opts:{A:"Overlord's Bloodmail",B:'The Bloodthirster',C:'Trinity Force',D:'Shadowflame'},correct:'B'},
+    {q:'As a regional esports league in the Asia-Pacific region, the LCP (League of Legends Championship Pacific) was initially formed through a major consolidation and upgrade of PCS, VCS (Vietnam), and which other region?',opts:{A:'LJL (Japan)',B:'LLA (Latin America)',C:'CBLOL (Brazil)',D:'LCK (Korea)'},correct:'A'},
+    {q:'Which of the following players has competed in all three leagues: LMS, PCS, and LCP?',opts:{A:'SofM',B:'Momo',C:'REST',D:'Woody'},correct:'C'},
+    {q:'Who is currently the oldest active pro player in the LCP region?',opts:{A:'Feng',B:'Kiaya',C:'Hizto',D:'Evi'},correct:'D'},
+    {q:'Which teams in history have achieved an undefeated record in a single season within the LCP?',opts:{A:'CFO & PSG',B:'FW & AHQ',C:'TSW & SHG',D:'CFO & TSW'},correct:'D'},
+    {q:'Among active LCP junglers, who achieved the highest First Blood Participation Rate in Season 16?',opts:{A:'Gury',B:'Husha',C:'Cirtus',D:'Van1'},correct:'B'},
+    {q:'Which of the following individuals has NEVER served as a head coach or coach for an LCP team?',opts:{A:'WarHorse',B:'BigKoro',C:'Darktharr',D:'Paz'},correct:'C'},
+    {q:'Since the inception of the LCP, who scored the very first First Blood in an official match, and against which player?',opts:{A:'CFO Doggo killed MVK SiuLoong',B:'GAM Kiaya killed SHG Marble',C:'TSW Eddie killed DFM Kakkun',D:'TLN Karsa killed CHF JimieN'},correct:'A'},
+    {q:'"LCP" is the official abbreviation for which of the following full titles?',opts:{A:'League of Legends Competitive Pacific',B:'League of Legends Champions Pacific',C:'League of Legends Asia-Pacific',D:'League of Legends Championship Pacific'},correct:'D'}
+  ]
+};
+
+const QUIZ_TITLE={zh:'LCP Ranked Fan Quiz: The Ultimate Lore Challenge',en:'LCP Ranked Fan Quiz: The Ultimate Lore Challenge'};
+let lang='zh',playerName='',current=0,score=0,answers=[],answered=false,startTime=0,elapsedSec=0,timerHandle=null,prevScreen='screen-name',detailOpen=false;
+const $=id=>document.getElementById(id);function T(){return STRINGS[lang]}
+function getRankObj(s){const idx=RANK_BASE.findIndex(r=>s>=r.min&&s<=r.max);const i=idx>=0?idx:0;return {...RANK_BASE[i],name:T().rankNames[i]}}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active')}
+function fmtTime(sec){return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`}
+function escHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function num(v,fallback=0){const n=Number(v);return Number.isFinite(n)?n:fallback}
+function setDbStatus(state,text){$('db-status').className='db-status '+state;$('db-status-text').textContent=text}
+
+function applyLang(){const t=T();document.documentElement.lang=lang==='zh'?'zh-TW':'en';document.body.classList.toggle('lang-en',lang==='en');$('lang-flag').textContent=t.langFlag;$('lang-label').textContent=t.langLabel;$('ui-logo').innerHTML=t.logo;$('ui-sub').textContent=t.sub;$('ui-db-badge').textContent=t.dbBadge;$('ui-name-label').textContent=t.nameLabel;$('player-name').placeholder=t.namePlaceholder;$('btn-enter').textContent=t.btnEnter;$('btn-view-lb').textContent=t.btnLb;$('ui-score-sub').textContent=t.scoreSub;$('ui-share-title').textContent=t.shareTitle;$('btn-copy').textContent=t.btnCopy;$('btn-result-lb').textContent=t.btnResultLb;$('btn-retry').textContent=t.btnRetry;$('detail-toggle').textContent=detailOpen?t.detailHide:t.detailShow;$('ui-lb-title').textContent=t.lbTitle;$('btn-back').textContent=t.btnBack}
+$('btn-lang').addEventListener('click',()=>{lang=lang==='zh'?'en':'zh';applyLang()});
+function startTimer(){startTime=Date.now();clearInterval(timerHandle);timerHandle=setInterval(()=>{const sec=Math.floor((Date.now()-startTime)/1000),b=$('timer-badge');b.textContent=fmtTime(sec);b.className='timer-badge'+(sec>=120?' danger':sec>=90?' warn':'')},500)}
+function stopTimer(){clearInterval(timerHandle);elapsedSec=Math.floor((Date.now()-startTime)/1000)}
+function startQuiz(){current=0;score=0;answers=[];answered=false;detailOpen=false;showScreen('screen-quiz');$('quiz-title-display').textContent=QUIZ_TITLE[lang];startTimer();renderQuestion()}
+function renderQuestion(){const t=T(),q=QUESTIONS[lang][current],total=QUESTIONS[lang].length;$('progress-fill').style.width=`${(current/total)*100}%`;$('prog-label').textContent=t.progLabel(current+1,total);$('question-text').textContent=q.q;$('options-grid').innerHTML='';Object.entries(q.opts).forEach(([letter,text])=>{const btn=document.createElement('button');btn.className='opt-btn';btn.dataset.letter=letter;btn.innerHTML=`<span class="opt-circle">${letter}</span><span>${escHtml(text)}</span>`;btn.onclick=()=>selectAnswer(letter);$('options-grid').appendChild(btn)});$('feedback-bar').className='feedback-bar';$('next-btn').className='next-btn';$('next-btn').textContent='';answered=false}
+function selectAnswer(letter){if(answered)return;answered=true;const t=T(),q=QUESTIONS[lang][current],ok=letter===q.correct;if(ok)score+=10;answers.push({questionText:q.q,selected:letter,selectedText:q.opts[letter]||'',correct:q.correct,correctText:q.opts[q.correct]||'',isCorrect:ok});document.querySelectorAll('.opt-btn').forEach(btn=>{btn.disabled=true;if(btn.dataset.letter===q.correct)btn.classList.add('correct');if(btn.dataset.letter===letter&&!ok)btn.classList.add('wrong')});const fb=$('feedback-bar');fb.textContent=ok?t.feedbackOk:t.feedbackNo(q.correct,q.opts[q.correct]);fb.className='feedback-bar show '+(ok?'ok':'no');const nb=$('next-btn');nb.textContent=current<QUESTIONS[lang].length-1?t.nextBtn:t.finishBtn;nb.className='next-btn show'}
+$('next-btn').addEventListener('click',()=>{current++;if(current<QUESTIONS[lang].length)renderQuestion();else{stopTimer();showResult()}});
+
+async function showResult(){showScreen('screen-result');const t=T(),rank=getRankObj(score),correct=answers.filter(a=>a.isCorrect).length;const badge=$('rank-badge');badge.style.color=badge.style.borderColor=rank.color;$('rank-icon').textContent=rank.icon;$('rank-name').textContent=rank.name;$('score-big').textContent=score;$('score-big').style.color=rank.color;$('correct-count').innerHTML=t.correctCount(correct,answers.length);$('time-taken').textContent=t.timeTaken(fmtTime(elapsedSec));$('ui-score-sub').textContent=t.scoreSub;$('ui-share-title').textContent=t.shareTitle;$('btn-copy').textContent=t.btnCopy;$('btn-result-lb').textContent=t.btnResultLb;$('btn-retry').textContent=t.btnRetry;$('detail-toggle').textContent=t.detailShow;$('rank-scale').innerHTML=RANK_BASE.map((r,i)=>`<div class="rank-pip${score>=r.min?' active':''}" style="background:${r.color}" title="${T().rankNames[i]}"></div>`).join('');setDbStatus('saving',t.dbSaving);
+  try{await db.collection(COLLECTION).add({playerName,score,rankName:rank.name,rankIcon:rank.icon,correctCount:correct,totalQuestions:answers.length,timeTakenSec:elapsedSec,quizTitle:QUIZ_TITLE[lang],lang,answerDetail:answers.map((a,i)=>({no:i+1,question:a.questionText,selected:a.selected,yourAnswer:a.selectedText,correct:a.correct,answer:a.correctText,isCorrect:a.isCorrect})),createdAt:firebase.firestore.FieldValue.serverTimestamp()});setDbStatus('saved',t.dbSaved)}catch(err){console.error('Firestore write failed:',err);setDbStatus('err',t.dbErr)}
+  const shareText=T().shareText(QUIZ_TITLE[lang],rank.icon,rank.name,score,fmtTime(elapsedSec)),shareEnc=encodeURIComponent(shareText);
+  function copyText(text){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);return Promise.resolve()}
+  $('btn-ig').onclick=()=>copyText(shareText).then(()=>{window.open('https://www.instagram.com/','_blank');alert(lang==='zh'?'✅ 成績文字已複製到剪貼簿！\n請在 Instagram 開新貼文後貼上 📸':'✅ Score copied to clipboard!\nOpen Instagram and paste into a new post 📸')});
+  $('btn-th').onclick=()=>window.open(`https://www.threads.net/intent/post?text=${shareEnc}`,'_blank');
+  $('btn-copy').onclick=()=>copyText(shareText).then(()=>{$('btn-copy').textContent=T().btnCopied;setTimeout(()=>$('btn-copy').textContent=T().btnCopy,2000)});
+  $('detail-list').innerHTML=answers.map((a,i)=>`<div class="detail-item ${a.isCorrect?'ok':'no'}"><span class="d-icon">${a.isCorrect?'✓':'✗'}</span><div class="d-q"><div>Q${i+1}. ${escHtml(a.questionText)}</div>${!a.isCorrect?`<div class="d-ans">${escHtml(T().detailAns(a.selected,a.selectedText,a.correct,a.correctText))}</div>`:''}</div></div>`).join('')}
+
+async function loadLeaderboard(){const content=$('lb-content'),t=T();content.className='lb-loading';content.textContent=t.lbLoading;try{const snap=await db.collection(COLLECTION).where('quizTitle','==',QUIZ_TITLE[lang]).orderBy('score','desc').orderBy('timeTakenSec','asc').limit(20).get();if(snap.empty){content.className='';content.innerHTML=`<div class="lb-empty">${t.lbEmpty}</div>`;return}const medals=['🥇','🥈','🥉'];const rows=snap.docs.map((doc,i)=>{const d=doc.data(),sc=num(d.score),rank=getRankObj(sc),date=(d.createdAt&&typeof d.createdAt.toMillis==='function')?new Date(d.createdAt.toMillis()).toLocaleDateString(t.dateLocale,{month:'short',day:'numeric'}):'—',lbl=i<3?`<span style="font-size:18px">${medals[i]}</span>`:`<span class="lb-rank-num">#${i+1}</span>`;return `<tr><td style="width:40px">${lbl}</td><td><div class="lb-name-main">${escHtml(d.playerName||t.lbAnon)}</div><div class="lb-name-date">${date}</div></td><td style="font-size:18px">${rank.icon}</td><td><span class="lb-score-val" style="color:${rank.color}">${sc}</span><span class="lb-meta">${t.lbPts}</span></td><td class="lb-meta">${fmtTime(num(d.timeTakenSec))}</td><td class="lb-meta">${t.lbQCount(num(d.correctCount),num(d.totalQuestions,10))}</td></tr>`}).join('');content.className='';content.innerHTML=`<table class="lb-table"><thead><tr>${t.lbCols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`}catch(err){console.error('Leaderboard load failed:',err);content.className='';content.innerHTML=`<div class="lb-empty">${t.lbErr}</div>`}}
+
+const nameInput=$('player-name'),btnEnter=$('btn-enter');nameInput.addEventListener('input',()=>{btnEnter.disabled=nameInput.value.trim().length===0});nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!btnEnter.disabled)btnEnter.click()});btnEnter.addEventListener('click',()=>{playerName=nameInput.value.trim();startQuiz()});$('btn-view-lb').addEventListener('click',()=>{prevScreen='screen-name';showScreen('screen-leaderboard');loadLeaderboard()});$('btn-result-lb').addEventListener('click',()=>{prevScreen='screen-result';showScreen('screen-leaderboard');loadLeaderboard()});$('btn-back').addEventListener('click',()=>showScreen(prevScreen));$('detail-toggle').addEventListener('click',()=>{const dl=$('detail-list');dl.classList.toggle('show');detailOpen=dl.classList.contains('show');$('detail-toggle').textContent=detailOpen?T().detailHide:T().detailShow});$('btn-retry').addEventListener('click',()=>showScreen('screen-name'));
+applyLang();
+</script>
+</body>
+</html>

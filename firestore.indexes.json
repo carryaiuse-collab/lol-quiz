@@ -1,0 +1,14 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "quiz_results",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "quizTitle", "order": "ASCENDING" },
+        { "fieldPath": "score", "order": "DESCENDING" },
+        { "fieldPath": "timeTakenSec", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
