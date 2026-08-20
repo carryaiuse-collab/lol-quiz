@@ -52,10 +52,11 @@
       --page-bg-image:url('bg.jpg');
     }
 
-    body { font-family:'Noto Sans TC','Inter',sans-serif; background:var(--bg-tertiary); color:var(--text-primary); min-height:100vh; padding:2rem 1rem 5rem; }
+    body { font-family:'Noto Sans TC','Inter',sans-serif; background:var(--bg-tertiary); color:var(--text-primary); min-height:100vh; min-height:100dvh; padding:2rem 1rem 5rem; }
     body::before { content:''; position:fixed; inset:0; z-index:-1; background-image:var(--page-bg-image); background-size:cover; background-position:center center; background-repeat:no-repeat; transform-origin:center center; will-change:transform; animation:bgDrift 44s ease-in-out infinite alternate; }
     @keyframes bgDrift { from{transform:scale(1)} to{transform:scale(1.07)} }
     body.lang-en { font-family:'Inter',sans-serif; }
+    button { -webkit-tap-highlight-color:transparent; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
     #app { max-width:660px; margin:0 auto; }
     .screen { display:none; }
     .screen.active { display:block; animation:fadein .28s ease; }
@@ -126,7 +127,7 @@
     .status-badge { display:inline-flex; align-items:center; gap:6px; font-size:11px; padding:5px 14px; border-radius:50px; background:var(--glass-bg-strong); color:var(--text-secondary); border:1px solid var(--glass-border); margin-bottom:1.75rem; }
     .status-badge .dot { width:6px; height:6px; border-radius:50%; background:#10b981; box-shadow:0 0 8px #10b981; }
     .name-label { font-size:13px; color:var(--text-secondary); display:block; margin-bottom:6px; text-align:left; }
-    .name-input { width:100%; font-size:15px; padding:12px 14px; border:1px solid var(--glass-border); border-radius:var(--radius-md); background:rgba(0,0,0,.28); color:var(--text-primary); font-family:inherit; outline:none; margin-bottom:1rem; display:block; transition:border-color .16s ease, box-shadow .16s ease; }
+    .name-input { width:100%; font-size:16px; padding:12px 14px; border:1px solid var(--glass-border); border-radius:var(--radius-md); background:rgba(0,0,0,.28); color:var(--text-primary); font-family:inherit; outline:none; margin-bottom:1rem; display:block; transition:border-color .16s ease, box-shadow .16s ease; }
     .name-input::placeholder { color:var(--text-tertiary); }
     .name-input:focus { border-color:var(--ember-line); box-shadow:0 0 0 3px rgba(242,118,46,.16); }
 
@@ -272,6 +273,31 @@
         #17120f var(--r,0%));
       filter:url(#burnEdge); }
 
+
+    /* ---------- phones ---------- */
+    @media (max-width:768px) {
+      /* a drifting backdrop forces every backdrop-filter panel to recompute its
+         blur each frame; on phone GPUs that is the most expensive thing here */
+      body::before { animation:none; }
+      :root { --glass-blur:saturate(140%) blur(11px); }
+      /* the burn keeps its expanding ember hole but drops the full-screen
+         turbulence filter, which is what actually costs frames */
+      #burn { filter:none; }
+      .opt-btn { padding:14px 15px; font-size:15px; }
+      .opt-circle { width:28px; height:28px; }
+      .question-text { font-size:16px; }
+      .btn-primary, .next-btn, .ghost-btn { padding:15px; }
+      .lb-table th, .lb-table td { padding:9px 5px; }
+      .lb-table th:last-child, .lb-table td:last-child { display:none; }  /* 答對 = 分數/10 */
+      .lb-tier { font-size:12px; }
+      .share-btns { gap:7px; }
+      .share-btn { padding:11px 16px; }
+      .retry-btn { padding:12px 20px; }
+    }
+    @media (max-width:380px) {
+      .quiz-title-sm { max-width:52%; font-size:13px; }
+    }
+
     /* no backdrop-filter support : fall back to solid panels */
     @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
       .card, .name-wrap, .result-wrap, .lang-btn, .timer-badge, .ghost-btn, .next-btn, .retry-btn, .back-btn, .share-copy { background:rgba(20,17,15,.92); }
@@ -408,17 +434,23 @@ function burnTo(id){return new Promise(done=>{
   setTimeout(()=>{
     suppressSweep=true;showScreen(id);suppressSweep=false;
     const t0=performance.now(),dur=800;
+    // rAF is paused while the tab is hidden. Without a timer guard the promise
+    // would never settle and the result screen would stay blank for anyone who
+    // switched apps or locked their phone on the last question.
+    let settled=false,guard=0;
+    const finish=()=>{if(settled)return;settled=true;clearTimeout(guard);el.style.opacity='0';el.style.display='none';done()};
     const step=now=>{
+      if(settled)return;
       const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,2.2);
       el.style.setProperty('--r',(e*138)+'%');
-      if(p<1)requestAnimationFrame(step);
-      else{el.style.opacity='0';el.style.display='none';done()}
+      if(p<1)requestAnimationFrame(step);else finish();
     };
+    guard=setTimeout(finish,dur+700);
     requestAnimationFrame(step);
   },190);
 })}
 
-function countUp(el,to,ms=850){if(reduceMotion()||to===0){el.textContent=to;return}const t0=performance.now();const step=now=>{const p=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=Math.round(to*e);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function countUp(el,to,ms=850){if(reduceMotion()||to===0){el.textContent=to;return}const t0=performance.now();let settled=false;const land=()=>{settled=true;el.textContent=to};const step=now=>{if(settled)return;const p=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=Math.round(to*e);if(p<1)requestAnimationFrame(step);else land()};setTimeout(land,ms+400);requestAnimationFrame(step)}
 function fmtTime(sec){return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`}
 function escHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function num(v,fallback=0){const n=Number(v);return Number.isFinite(n)?n:fallback}

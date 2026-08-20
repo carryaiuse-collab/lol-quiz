@@ -11,9 +11,22 @@ GitHub Pages（純靜態前端）＋ Google Apps Script（API）＋ Google 試�
 
 | 檔案 | 用途 |
 |---|---|
-| `index.html` | 整個前端。題庫、樣式、API 呼叫全都在這一個檔案裡 |
+| `index.html` | 測驗本體。題庫、樣式、API 呼叫全都在這一個檔案裡 |
+| `board.html` | **投影用即時看板**（見下） |
 | `bg.jpg` | 背景圖（1920×1080） |
+| `qr.svg` / `qr.png` | 參加用 QR Code，指向本站首頁 |
 | `apps-script/Code.gs` | 後端。貼在試算表所綁定的 Apps Script 專案裡 |
+
+## 活動現場怎麼用
+
+1. **QR Code**：`qr.svg`（向量，印刷／投影用）或 `qr.png`。掃描後直接進測驗頁。
+   容錯等級 Q，斜角拍攝或投影變形仍可讀。
+2. **投影看板**：把 https://carryaiuse-collab.github.io/lol-quiz/board.html
+   開全螢幕（F11）投出去。每 8 秒自動更新前 10 名，左側常駐 QR 與參加人數，
+   所以晚到的觀眾隨時能加入。
+   - 網路中斷時**保留最後一次成功的資料**，只把右上角狀態燈轉紅，不會變空白
+   - 新進榜的名次會閃一下橘光
+   - 版面用 vw 單位，1080p 到 4K 投影機都自動縮放
 
 **後端資源（皆屬 carryaiuse@carry.live）**
 
