@@ -22,8 +22,6 @@
   <meta name="twitter:image" content="https://carryaiuse-collab.github.io/lol-quiz/bg.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Inter:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -125,8 +123,8 @@
     .lol-logo { font-family:'Playfair Display',serif; font-size:34px; margin-bottom:.3rem; line-height:1.25; background:linear-gradient(180deg,#fffaf3 0%,#f3d9b4 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
     .lol-logo span { -webkit-text-fill-color:currentColor; }
     .lol-sub { font-size:13px; color:var(--text-secondary); margin-bottom:1.5rem; }
-    .firebase-badge { display:inline-flex; align-items:center; gap:6px; font-size:11px; padding:5px 14px; border-radius:50px; background:var(--glass-bg-strong); color:var(--text-secondary); border:1px solid var(--glass-border); margin-bottom:1.75rem; }
-    .firebase-badge .dot { width:6px; height:6px; border-radius:50%; background:#10b981; box-shadow:0 0 8px #10b981; }
+    .status-badge { display:inline-flex; align-items:center; gap:6px; font-size:11px; padding:5px 14px; border-radius:50px; background:var(--glass-bg-strong); color:var(--text-secondary); border:1px solid var(--glass-border); margin-bottom:1.75rem; }
+    .status-badge .dot { width:6px; height:6px; border-radius:50%; background:#10b981; box-shadow:0 0 8px #10b981; }
     .name-label { font-size:13px; color:var(--text-secondary); display:block; margin-bottom:6px; text-align:left; }
     .name-input { width:100%; font-size:15px; padding:12px 14px; border:1px solid var(--glass-border); border-radius:var(--radius-md); background:rgba(0,0,0,.28); color:var(--text-primary); font-family:inherit; outline:none; margin-bottom:1rem; display:block; transition:border-color .16s ease, box-shadow .16s ease; }
     .name-input::placeholder { color:var(--text-tertiary); }
@@ -245,7 +243,7 @@
     <div class="name-wrap">
       <div class="lol-logo" id="ui-logo"></div>
       <div class="lol-sub" id="ui-sub"></div>
-      <div class="firebase-badge"><span class="dot"></span><span id="ui-db-badge"></span></div>
+      <div class="status-badge"><span class="dot"></span><span id="ui-db-badge"></span></div>
       <label class="name-label" id="ui-name-label" for="player-name"></label>
       <input class="name-input" id="player-name" type="text" maxlength="20" />
       <button class="btn-primary" id="btn-enter" disabled></button>
@@ -279,27 +277,20 @@
 </div>
 
 <script>
-firebase.initializeApp({
-  apiKey:"AIzaSyAwnLugE8J0evmllr4D_aLz3Q1-Od2hsdc",
-  authDomain:"lol-quiz-8d3bd.firebaseapp.com",
-  projectId:"lol-quiz-8d3bd",
-  storageBucket:"lol-quiz-8d3bd.firebasestorage.app",
-  messagingSenderId:"416645713439",
-  appId:"1:416645713439:web:2692fa95e5eda8f8860f2a",
-  measurementId:"G-4W47WEVQN7"
-});
-const db=firebase.firestore();
-const COLLECTION='quiz_results';
+// 排行榜後端：Google Apps Script 網頁應用程式（原始碼見 apps-script/Code.gs）
+// 部署後把 /exec 網址填進來。
+const API='https://script.google.com/macros/s/AKfycbwZVjbUoQxbJnPsblzuW5rBWmfUe-QZYaqYcp59Bf3RB9V3kCXyfOXaSOWc5ZCwpQlz0g/exec';
+const API_READY=/^https:\/\/script\.google\.com\/macros\/s\//.test(API);
 
 const STRINGS={
   zh:{
     logo:'LCP 鐵粉段位賽：召喚師終極知識挑戰<br><span style="font-size:18px;color:var(--text-secondary)">League Championship Pacific</span>',
-    sub:'十道題目，考驗你的 LCP 知識！',dbBadge:'Firebase 資料庫已連線',nameLabel:'你的暱稱（將顯示在排行榜）',namePlaceholder:'輸入你的名稱...',btnEnter:'開始挑戰 →',btnLb:'🏆 查看排行榜',langFlag:'🇺🇸',langLabel:'English',
-    progLabel:(cur,tot)=>`第 ${cur} 題 / 共 ${tot} 題`,feedbackOk:'✓ 答對了！',feedbackNo:(l,t)=>`✗ 答錯了，正確答案是 ${l}：${t}`,nextBtn:'下一題 →',finishBtn:'查看結果 →',scoreSub:'總分',correctCount:(c,t)=>`答對 <span>${c}</span> 題 / 共 ${t} 題`,timeTaken:t=>`⏱ 作答時間：${t}`,dbSaving:'正在儲存成績...',dbSaved:'✓ 成績已儲存至 Firebase',dbErr:'⚠ 儲存失敗（請檢查 Firebase 規則或網路）',shareTitle:'分享你的成績',btnCopy:'📋 複製成績',btnCopied:'✓ 已複製！',btnResultLb:'🏆 查看排行榜',btnRetry:'↺ 重新挑戰',detailShow:'查看詳細解答',detailHide:'收起解答',detailAns:(s,st,c,ct)=>`你的答案：${s} ${st}　正確：${c} ${ct}`,lbTitle:'🏆 排行榜',btnBack:'← 返回',lbLoading:'載入中...',lbEmpty:'還沒有人完成測驗，成為第一名吧！🎉',lbAnon:'匿名',lbPts:' 分',lbQCount:(c,t)=>`${c}/${t} 題`,lbCols:['名次','玩家','段位','分數','時間','答對'],lbErr:'⚠ 載入失敗。請至 Firebase Console → Firestore → 索引，確認複合索引設定。',rankNames:['鐵牌','銅牌','銀牌','白金','鑽石','菁英'],dateLocale:'zh-TW',shareText:(title,icon,name,score,time)=>`我在《${title}》獲得了 ${icon} ${name}！\n得了 ${score} 分，作答時間 ${time}，你也來挑戰！`},
+    sub:'十道題目，考驗你的 LCP 知識！',dbBadge:'排行榜連線正常',nameLabel:'你的暱稱（將顯示在排行榜）',namePlaceholder:'輸入你的名稱...',btnEnter:'開始挑戰 →',btnLb:'🏆 查看排行榜',langFlag:'🇺🇸',langLabel:'English',
+    progLabel:(cur,tot)=>`第 ${cur} 題 / 共 ${tot} 題`,feedbackOk:'✓ 答對了！',feedbackNo:(l,t)=>`✗ 答錯了，正確答案是 ${l}：${t}`,nextBtn:'下一題 →',finishBtn:'查看結果 →',scoreSub:'總分',correctCount:(c,t)=>`答對 <span>${c}</span> 題 / 共 ${t} 題`,timeTaken:t=>`⏱ 作答時間：${t}`,dbSaving:'正在儲存成績...',dbSaved:'✓ 成績已上傳',dbErr:'⚠ 儲存失敗（請檢查網路後重試）',shareTitle:'分享你的成績',btnCopy:'📋 複製成績',btnCopied:'✓ 已複製！',btnResultLb:'🏆 查看排行榜',btnRetry:'↺ 重新挑戰',detailShow:'查看詳細解答',detailHide:'收起解答',detailAns:(s,st,c,ct)=>`你的答案：${s} ${st}　正確：${c} ${ct}`,lbTitle:'🏆 排行榜',btnBack:'← 返回',lbLoading:'載入中...',lbEmpty:'還沒有人完成測驗，成為第一名吧！🎉',lbAnon:'匿名',lbPts:' 分',lbQCount:(c,t)=>`${c}/${t} 題`,lbCols:['名次','玩家','段位','分數','時間','答對'],lbErr:'⚠ 排行榜載入失敗，請稍後再試。',rankNames:['鐵牌','銅牌','銀牌','白金','鑽石','菁英'],dateLocale:'zh-TW',shareText:(title,icon,name,score,time)=>`我在《${title}》獲得了 ${icon} ${name}！\n得了 ${score} 分，作答時間 ${time}，你也來挑戰！`},
   en:{
     logo:'LCP Ranked Fan Quiz: The Ultimate Lore Challenge<br><span style="font-size:18px;color:var(--text-secondary)">League of Legends Championship Pacific</span>',
-    sub:'Ten questions to test your LCP knowledge!',dbBadge:'Firebase database connected',nameLabel:'Your nickname (shown on leaderboard)',namePlaceholder:'Enter your name...',btnEnter:'Start Challenge →',btnLb:'🏆 Leaderboard',langFlag:'🇹🇼',langLabel:'中文',
-    progLabel:(cur,tot)=>`Q${cur} / ${tot}`,feedbackOk:'✓ Correct!',feedbackNo:(l,t)=>`✗ Wrong! Correct answer: ${l}: ${t}`,nextBtn:'Next →',finishBtn:'See Results →',scoreSub:'Total Score',correctCount:(c,t)=>`<span>${c}</span> correct out of ${t} questions`,timeTaken:t=>`⏱ Time: ${t}`,dbSaving:'Saving score...',dbSaved:'✓ Score saved to Firebase',dbErr:'⚠ Save failed (check Firebase rules or network)',shareTitle:'Share Your Score',btnCopy:'📋 Copy Score',btnCopied:'✓ Copied!',btnResultLb:'🏆 Leaderboard',btnRetry:'↺ Play Again',detailShow:'View Answer Details',detailHide:'Hide Details',detailAns:(s,st,c,ct)=>`Your answer: ${s} ${st} — Correct: ${c} ${ct}`,lbTitle:'🏆 Leaderboard',btnBack:'← Back',lbLoading:'Loading...',lbEmpty:'No results yet — be the first! 🎉',lbAnon:'Anonymous',lbPts:' pts',lbQCount:(c,t)=>`${c}/${t}`,lbCols:['Rank','Player','Tier','Score','Time','Correct'],lbErr:'⚠ Load failed. Please check your Firebase Firestore composite index.',rankNames:['Iron','Bronze','Silver','Platinum','Diamond','Challenger'],dateLocale:'en-US',shareText:(title,icon,name,score,time)=>`I got ${icon} ${name} in "${title}"!\nScore: ${score} pts | Time: ${time} — Can you beat me?`}
+    sub:'Ten questions to test your LCP knowledge!',dbBadge:'Leaderboard connected',nameLabel:'Your nickname (shown on leaderboard)',namePlaceholder:'Enter your name...',btnEnter:'Start Challenge →',btnLb:'🏆 Leaderboard',langFlag:'🇹🇼',langLabel:'中文',
+    progLabel:(cur,tot)=>`Q${cur} / ${tot}`,feedbackOk:'✓ Correct!',feedbackNo:(l,t)=>`✗ Wrong! Correct answer: ${l}: ${t}`,nextBtn:'Next →',finishBtn:'See Results →',scoreSub:'Total Score',correctCount:(c,t)=>`<span>${c}</span> correct out of ${t} questions`,timeTaken:t=>`⏱ Time: ${t}`,dbSaving:'Saving score...',dbSaved:'✓ Score submitted',dbErr:'⚠ Save failed (check your connection and retry)',shareTitle:'Share Your Score',btnCopy:'📋 Copy Score',btnCopied:'✓ Copied!',btnResultLb:'🏆 Leaderboard',btnRetry:'↺ Play Again',detailShow:'View Answer Details',detailHide:'Hide Details',detailAns:(s,st,c,ct)=>`Your answer: ${s} ${st} — Correct: ${c} ${ct}`,lbTitle:'🏆 Leaderboard',btnBack:'← Back',lbLoading:'Loading...',lbEmpty:'No results yet — be the first! 🎉',lbAnon:'Anonymous',lbPts:' pts',lbQCount:(c,t)=>`${c}/${t}`,lbCols:['Rank','Player','Tier','Score','Time','Correct'],lbErr:'⚠ Could not load the leaderboard. Please try again later.',rankNames:['Iron','Bronze','Silver','Platinum','Diamond','Challenger'],dateLocale:'en-US',shareText:(title,icon,name,score,time)=>`I got ${icon} ${name} in "${title}"!\nScore: ${score} pts | Time: ${time} — Can you beat me?`}
 };
 
 const RANK_BASE=[
@@ -348,7 +339,7 @@ function escHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt
 function num(v,fallback=0){const n=Number(v);return Number.isFinite(n)?n:fallback}
 function setDbStatus(state,text){$('db-status').className='db-status '+state;$('db-status-text').textContent=text}
 
-function applyLang(){const t=T();document.documentElement.lang=lang==='zh'?'zh-TW':'en';document.body.classList.toggle('lang-en',lang==='en');$('lang-flag').textContent=t.langFlag;$('lang-label').textContent=t.langLabel;$('ui-logo').innerHTML=t.logo;$('ui-sub').textContent=t.sub;$('ui-db-badge').textContent=t.dbBadge;$('ui-name-label').textContent=t.nameLabel;$('player-name').placeholder=t.namePlaceholder;$('btn-enter').textContent=t.btnEnter;$('btn-view-lb').textContent=t.btnLb;$('ui-score-sub').textContent=t.scoreSub;$('ui-share-title').textContent=t.shareTitle;$('btn-copy').textContent=t.btnCopy;$('btn-result-lb').textContent=t.btnResultLb;$('btn-retry').textContent=t.btnRetry;$('detail-toggle').textContent=detailOpen?t.detailHide:t.detailShow;$('ui-lb-title').textContent=t.lbTitle;$('btn-back').textContent=t.btnBack}
+function applyLang(){const t=T();document.documentElement.lang=lang==='zh'?'zh-TW':'en';document.body.classList.toggle('lang-en',lang==='en');$('lang-flag').textContent=t.langFlag;$('lang-label').textContent=t.langLabel;$('ui-logo').innerHTML=t.logo;$('ui-sub').textContent=t.sub;$('ui-db-badge').textContent=API_READY?t.dbBadge:t.lbErr;$('ui-name-label').textContent=t.nameLabel;$('player-name').placeholder=t.namePlaceholder;$('btn-enter').textContent=t.btnEnter;$('btn-view-lb').textContent=t.btnLb;$('ui-score-sub').textContent=t.scoreSub;$('ui-share-title').textContent=t.shareTitle;$('btn-copy').textContent=t.btnCopy;$('btn-result-lb').textContent=t.btnResultLb;$('btn-retry').textContent=t.btnRetry;$('detail-toggle').textContent=detailOpen?t.detailHide:t.detailShow;$('ui-lb-title').textContent=t.lbTitle;$('btn-back').textContent=t.btnBack}
 $('btn-lang').addEventListener('click',()=>{lang=lang==='zh'?'en':'zh';applyLang()});
 function startTimer(){startTime=Date.now();clearInterval(timerHandle);timerHandle=setInterval(()=>{const sec=Math.floor((Date.now()-startTime)/1000),b=$('timer-badge');b.textContent=fmtTime(sec);b.className='timer-badge'+(sec>=120?' danger':sec>=90?' warn':'')},500)}
 function stopTimer(){clearInterval(timerHandle);elapsedSec=Math.floor((Date.now()-startTime)/1000)}
@@ -358,7 +349,15 @@ function selectAnswer(letter){if(answered)return;answered=true;const t=T(),q=QUE
 $('next-btn').addEventListener('click',()=>{current++;if(current<QUESTIONS[lang].length)renderQuestion();else{stopTimer();showResult()}});
 
 async function showResult(){showScreen('screen-result');const t=T(),rank=getRankObj(score),correct=answers.filter(a=>a.isCorrect).length;const badge=$('rank-badge');badge.style.color=badge.style.borderColor=rank.color;$('rank-icon').textContent=rank.icon;$('rank-name').textContent=rank.name;$('score-big').textContent=score;$('score-big').style.color=rank.color;$('correct-count').innerHTML=t.correctCount(correct,answers.length);$('time-taken').textContent=t.timeTaken(fmtTime(elapsedSec));$('ui-score-sub').textContent=t.scoreSub;$('ui-share-title').textContent=t.shareTitle;$('btn-copy').textContent=t.btnCopy;$('btn-result-lb').textContent=t.btnResultLb;$('btn-retry').textContent=t.btnRetry;$('detail-toggle').textContent=t.detailShow;$('rank-scale').innerHTML=RANK_BASE.map((r,i)=>`<div class="rank-pip${score>=r.min?' active':''}" style="background:${r.color}" title="${T().rankNames[i]}"></div>`).join('');setDbStatus('saving',t.dbSaving);
-  try{await db.collection(COLLECTION).add({playerName,score,rankName:rank.name,rankIcon:rank.icon,correctCount:correct,totalQuestions:answers.length,timeTakenSec:elapsedSec,quizTitle:QUIZ_TITLE[lang],lang,answerDetail:answers.map((a,i)=>({no:i+1,question:a.questionText,selected:a.selected,yourAnswer:a.selectedText,correct:a.correct,answer:a.correctText,isCorrect:a.isCorrect})),createdAt:firebase.firestore.FieldValue.serverTimestamp()});setDbStatus('saved',t.dbSaved)}catch(err){console.error('Firestore write failed:',err);setDbStatus('err',t.dbErr)}
+  if(!API_READY){setDbStatus('err',t.dbErr);console.warn('API endpoint not configured');return}
+  try{
+    const payload={playerName,score,rankName:rank.name,rankIcon:rank.icon,correctCount:correct,totalQuestions:answers.length,timeTakenSec:elapsedSec,quizTitle:QUIZ_TITLE[lang],lang,answerDetail:answers.map((a,i)=>({no:i+1,question:a.questionText,selected:a.selected,yourAnswer:a.selectedText,correct:a.correct,answer:a.correctText,isCorrect:a.isCorrect}))};
+    // text/plain 讓瀏覽器視為簡單請求，避免 Apps Script 不支援的 CORS preflight
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    const out=await res.json();
+    if(!out.ok)throw new Error(out.error||'save_failed');
+    setDbStatus('saved',t.dbSaved)
+  }catch(err){console.error('Score save failed:',err);setDbStatus('err',t.dbErr)}
   const shareText=T().shareText(QUIZ_TITLE[lang],rank.icon,rank.name,score,fmtTime(elapsedSec)),shareEnc=encodeURIComponent(shareText);
   function copyText(text){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);return Promise.resolve()}
   $('btn-ig').onclick=()=>copyText(shareText).then(()=>{window.open('https://www.instagram.com/','_blank');alert(lang==='zh'?'✅ 成績文字已複製到剪貼簿！\n請在 Instagram 開新貼文後貼上 📸':'✅ Score copied to clipboard!\nOpen Instagram and paste into a new post 📸')});
@@ -366,7 +365,7 @@ async function showResult(){showScreen('screen-result');const t=T(),rank=getRank
   $('btn-copy').onclick=()=>copyText(shareText).then(()=>{$('btn-copy').textContent=T().btnCopied;setTimeout(()=>$('btn-copy').textContent=T().btnCopy,2000)});
   $('detail-list').innerHTML=answers.map((a,i)=>`<div class="detail-item ${a.isCorrect?'ok':'no'}"><span class="d-icon">${a.isCorrect?'✓':'✗'}</span><div class="d-q"><div>Q${i+1}. ${escHtml(a.questionText)}</div>${!a.isCorrect?`<div class="d-ans">${escHtml(T().detailAns(a.selected,a.selectedText,a.correct,a.correctText))}</div>`:''}</div></div>`).join('')}
 
-async function loadLeaderboard(){const content=$('lb-content'),t=T();content.className='lb-loading';content.textContent=t.lbLoading;try{const snap=await db.collection(COLLECTION).where('quizTitle','==',QUIZ_TITLE[lang]).orderBy('score','desc').orderBy('timeTakenSec','asc').limit(20).get();if(snap.empty){content.className='';content.innerHTML=`<div class="lb-empty">${t.lbEmpty}</div>`;return}const medals=['🥇','🥈','🥉'];const rows=snap.docs.map((doc,i)=>{const d=doc.data(),sc=num(d.score),rank=getRankObj(sc),date=(d.createdAt&&typeof d.createdAt.toMillis==='function')?new Date(d.createdAt.toMillis()).toLocaleDateString(t.dateLocale,{month:'short',day:'numeric'}):'—',lbl=i<3?`<span style="font-size:18px">${medals[i]}</span>`:`<span class="lb-rank-num">#${i+1}</span>`;return `<tr><td style="width:40px">${lbl}</td><td><div class="lb-name-main">${escHtml(d.playerName||t.lbAnon)}</div><div class="lb-name-date">${date}</div></td><td style="font-size:18px">${rank.icon}</td><td><span class="lb-score-val" style="color:${rank.color}">${sc}</span><span class="lb-meta">${t.lbPts}</span></td><td class="lb-meta">${fmtTime(num(d.timeTakenSec))}</td><td class="lb-meta">${t.lbQCount(num(d.correctCount),num(d.totalQuestions,10))}</td></tr>`}).join('');content.className='';content.innerHTML=`<table class="lb-table"><thead><tr>${t.lbCols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`}catch(err){console.error('Leaderboard load failed:',err);content.className='';content.innerHTML=`<div class="lb-empty">${t.lbErr}</div>`}}
+async function loadLeaderboard(){const content=$('lb-content'),t=T();content.className='lb-loading';content.textContent=t.lbLoading;if(!API_READY){content.className='';content.innerHTML=`<div class="lb-empty">${t.lbErr}</div>`;return}try{const res=await fetch(`${API}?action=leaderboard&title=${encodeURIComponent(QUIZ_TITLE[lang])}`);const out=await res.json();if(!out.ok)throw new Error(out.error||'load_failed');const list=Array.isArray(out.rows)?out.rows:[];if(!list.length){content.className='';content.innerHTML=`<div class="lb-empty">${t.lbEmpty}</div>`;return}const medals=['🥇','🥈','🥉'];const rows=list.map((d,i)=>{const sc=num(d.score),rank=getRankObj(sc),ts=Date.parse(d.createdAt),date=Number.isFinite(ts)?new Date(ts).toLocaleDateString(t.dateLocale,{month:'short',day:'numeric'}):'—',lbl=i<3?`<span style="font-size:18px">${medals[i]}</span>`:`<span class="lb-rank-num">#${i+1}</span>`;return `<tr><td style="width:40px">${lbl}</td><td><div class="lb-name-main">${escHtml(d.playerName||t.lbAnon)}</div><div class="lb-name-date">${date}</div></td><td style="font-size:18px">${escHtml(d.rankIcon||rank.icon)}</td><td><span class="lb-score-val" style="color:${rank.color}">${sc}</span><span class="lb-meta">${t.lbPts}</span></td><td class="lb-meta">${fmtTime(num(d.timeTakenSec))}</td><td class="lb-meta">${t.lbQCount(num(d.correctCount),num(d.totalQuestions,10))}</td></tr>`}).join('');content.className='';content.innerHTML=`<table class="lb-table"><thead><tr>${t.lbCols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`}catch(err){console.error('Leaderboard load failed:',err);content.className='';content.innerHTML=`<div class="lb-empty">${t.lbErr}</div>`}}
 
 const nameInput=$('player-name'),btnEnter=$('btn-enter');nameInput.addEventListener('input',()=>{btnEnter.disabled=nameInput.value.trim().length===0});nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!btnEnter.disabled)btnEnter.click()});btnEnter.addEventListener('click',()=>{playerName=nameInput.value.trim();startQuiz()});$('btn-view-lb').addEventListener('click',()=>{prevScreen='screen-name';showScreen('screen-leaderboard');loadLeaderboard()});$('btn-result-lb').addEventListener('click',()=>{prevScreen='screen-result';showScreen('screen-leaderboard');loadLeaderboard()});$('btn-back').addEventListener('click',()=>showScreen(prevScreen));$('detail-toggle').addEventListener('click',()=>{const dl=$('detail-list');dl.classList.toggle('show');detailOpen=dl.classList.contains('show');$('detail-toggle').textContent=detailOpen?T().detailHide:T().detailShow});$('btn-retry').addEventListener('click',()=>showScreen('screen-name'));
 applyLang();

@@ -4,32 +4,45 @@
 
 **線上版：** https://carryaiuse-collab.github.io/lol-quiz/
 
-## 檔案
+## 架構
+
+GitHub Pages（純靜態前端）＋ Google Apps Script（API）＋ Google 試算表（資料）。
+不需要任何伺服器，也不需要開電腦。
 
 | 檔案 | 用途 |
 |---|---|
-| `index.html` | 整個網站。題庫、樣式、Firestore 讀寫全都在這一個檔案裡 |
+| `index.html` | 整個前端。題庫、樣式、API 呼叫全都在這一個檔案裡 |
 | `bg.jpg` | 背景圖（1920×1080） |
-| `firestore.rules` | Firestore 安全規則，**需手動貼到 Firebase Console 才會生效** |
-| `firestore.indexes.json` | 排行榜查詢所需的複合索引定義 |
+| `apps-script/Code.gs` | 後端。貼在試算表所綁定的 Apps Script 專案裡 |
 
-## 後端
+**後端資源（皆屬 carryaiuse@carry.live）**
 
-Firebase Firestore，collection `quiz_results`。
+- 試算表：`LCP 鐵粉段位賽 排行榜`，資料在 `results` 分頁
+- Apps Script 專案：`LCP 排行榜 API`，部署為網頁應用程式（執行身分＝擁有者，存取權＝所有人）
 
-- 寫入：每次完成測驗新增一筆（匿名，不需登入）
-- 讀取：`where(quizTitle) + orderBy(score desc) + orderBy(timeTakenSec asc) + limit(20)`
-  → 需要 `quizTitle ASC, score DESC, timeTakenSec ASC` 這組複合索引
+## API
 
-index.html 裡的 Firebase 設定（含 apiKey）是**公開資訊**，用來識別專案而非驗證身分。
-實際的存取控制全靠 `firestore.rules`。
+只有兩個動作。**刻意沒有刪除端點**，所以外部無法清空排行榜。
+
+| 動作 | 請求 |
+|---|---|
+| 讀排行榜 | `GET ?action=leaderboard&title=<測驗標題>` → 前 20 名，依分數高、用時短排序 |
+| 送出成績 | `POST`，body 為 JSON（`Content-Type: text/plain` 以避開 CORS preflight） |
+
+送出的成績一律由伺服器重新檢查，關鍵是 `score` 必須等於 `correctCount * 10`。
+實測拒絕的案例：分數與答對數不符、超出上限、負數時間、非整數、題數被竄改、壞掉的 JSON。
+`createdAt` 一律採用伺服器時鐘，不接受前端送來的日期。
 
 ## 已知取捨
 
-題目與正確答案都在前端 JS 裡，查看原始碼即可看到；也能繞過網頁直接寫入 Firestore。
-`firestore.rules` 擋掉了亂寫欄位、改分、刪榜，但擋不住認真作弊的人。
-這是刻意的取捨——換取「不需要後端、零維運成本」。
-若日後需要真正的防作弊，計分要移到後端驗證。
+`/exec` 端點網址會出現在網頁原始碼裡——公開的靜態網站必然如此，無法隱藏。
+任何人都能直接對它送資料，但送進來的東西由 `Code.gs` 決定收不收，而且沒有刪除的路。
+（這與驗票系統不同：那邊的 exec 網址帶 token 且視為機密，這裡是刻意公開的。）
+
+題目與正確答案都在前端 JS 裡，查看原始碼即可看到。擋得住亂送分數，擋不住
+「先看原始碼再作答」。這是換取零維運成本的取捨；要真正防堵，答案得移到後端比對。
+
+要刪掉惡意暱稱或不當紀錄，直接在試算表裡刪那一列即可。
 
 ## 本機預覽
 
