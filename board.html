@@ -49,12 +49,12 @@
       background:linear-gradient(180deg,#fffaf3,#f3d9b4); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
     .side .sub { font-size:clamp(12px,.85vw,17px); color:var(--text-secondary); }
     .qr { background:#fff; padding:clamp(8px,.7vw,14px); border-radius:14px; line-height:0; box-shadow:0 0 0 1px rgba(255,255,255,.2), 0 18px 40px -22px #000; }
-    .qr img { width:clamp(120px,13vw,260px); height:auto; display:block; }
+    .qr img { width:clamp(104px,min(13vw,23vh),260px); height:auto; display:block; }
     .join { font-size:clamp(12px,.85vw,17px); color:var(--text-secondary); }
     .join b { color:var(--ember-gold); font-weight:600; }
     .url { font-family:'Inter',monospace; font-size:clamp(10px,.72vw,14px); color:var(--text-tertiary); word-break:break-all; }
     .count { margin-top:auto; width:100%; }
-    .count .n { font-family:'Playfair Display',serif; font-size:clamp(34px,4.4vw,86px); line-height:1;
+    .count .n { font-family:'Playfair Display',serif; font-size:clamp(28px,min(4.4vw,8.6vh),86px); line-height:1;
       background:var(--ember-grad); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
     .count .lbl { font-size:clamp(11px,.8vw,16px); color:var(--text-secondary); letter-spacing:.08em; }
 
@@ -68,18 +68,18 @@
     .status.down .dot { background:#DC2626; box-shadow:0 0 10px #DC2626; }
     @keyframes beat { 0%,100%{opacity:1} 50%{opacity:.3} }
 
-    ol { list-style:none; flex:1; display:flex; flex-direction:column; justify-content:space-evenly; padding:clamp(6px,.8vh,14px) 0; }
-    li { display:grid; grid-template-columns:clamp(46px,4vw,86px) 1fr auto auto; align-items:center;
-      gap:clamp(8px,1vw,22px); padding:clamp(5px,.7vh,12px) clamp(6px,.6vw,14px); border-radius:12px; }
+    ol { list-style:none; flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; justify-content:space-evenly; padding:clamp(4px,.6vh,14px) 0; }
+    li { display:grid; grid-template-columns:clamp(40px,4vw,86px) 1fr auto auto; align-items:center;
+      gap:clamp(8px,1vw,22px); padding:clamp(2px,.5vh,12px) clamp(6px,.6vw,14px); border-radius:12px; }
     li.fresh { animation:fresh 2.6s ease-out; }
     @keyframes fresh { 0%{background:rgba(242,118,46,.34)} 100%{background:transparent} }
-    .pos { font-size:clamp(20px,2vw,42px); font-weight:700; text-align:center; color:var(--text-tertiary); font-variant-numeric:tabular-nums; }
-    .pos.medal { font-size:clamp(24px,2.4vw,52px); }
+    .pos { font-size:clamp(17px,min(2vw,3.8vh),42px); font-weight:700; text-align:center; color:var(--text-tertiary); font-variant-numeric:tabular-nums; }
+    .pos.medal { font-size:clamp(20px,min(2.4vw,4.6vh),52px); }
     .who { min-width:0; }
-    .nm { font-size:clamp(18px,1.8vw,40px); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .tier { font-size:clamp(11px,.9vw,19px); font-weight:600; display:inline-flex; align-items:center; gap:6px; }
-    .sc { font-family:'Playfair Display',serif; font-size:clamp(22px,2.3vw,50px); font-weight:700; color:var(--ember-gold); font-variant-numeric:tabular-nums; }
-    .tm { font-size:clamp(11px,.9vw,19px); color:var(--text-secondary); font-variant-numeric:tabular-nums; min-width:4.5ch; text-align:right; }
+    .nm { font-size:clamp(15px,min(1.8vw,3.4vh),40px); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tier { font-size:clamp(10px,min(.9vw,1.8vh),19px); font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+    .sc { font-family:'Playfair Display',serif; font-size:clamp(19px,min(2.3vw,4.4vh),50px); font-weight:700; color:var(--ember-gold); font-variant-numeric:tabular-nums; }
+    .tm { font-size:clamp(10px,min(.9vw,1.8vh),19px); color:var(--text-secondary); font-variant-numeric:tabular-nums; min-width:4.5ch; text-align:right; }
     .empty { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--text-secondary); font-size:clamp(14px,1.3vw,28px); line-height:1.8; }
 
     @media (max-aspect-ratio:1/1) {
@@ -135,6 +135,7 @@ const key = r => `${r.playerName}|${r.score}|${r.timeTakenSec}`;
 
 let seen = null;        // null until the first successful load, so the opening
 let fails = 0;          // render does not flash every row as "new"
+let lastData = null;    // kept so a resize can re-fit without waiting for a poll
 
 function setStatus(cls, text) {
   $('status').className = 'status' + (cls ? ' ' + cls : '');
@@ -165,6 +166,20 @@ function render(rows, total) {
   }).join('');
 
   seen = new Set(rows.map(key));
+  fitRows();
+}
+
+/**
+ * Projector resolutions vary and a clipped bottom row looks broken on a big
+ * screen, so drop trailing rows until the list genuinely fits rather than
+ * trusting any particular font-size guess.
+ */
+function fitRows() {
+  const list = $('list');
+  let guard = 0;
+  while (list.children.length > 3 && list.scrollHeight > list.clientHeight + 1 && guard++ < 30) {
+    list.removeChild(list.lastElementChild);
+  }
 }
 
 async function poll() {
@@ -173,8 +188,8 @@ async function poll() {
     const out = await res.json();
     if (!out.ok) throw new Error(out.error || 'load_failed');
     const rows = (Array.isArray(out.rows) ? out.rows : []).slice(0, TOP);
-    // total only exists once the backend is redeployed; fall back to the row count
-    render(rows, out.total == null ? rows.length : num(out.total));
+    lastData = { rows: rows, total: out.total == null ? rows.length : num(out.total) };
+    render(lastData.rows, lastData.total);
     fails = 0;
     setStatus('', '更新於 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false }));
   } catch (err) {
@@ -188,6 +203,12 @@ async function poll() {
 
 poll();
 setInterval(poll, POLL_MS);
+
+let resizeTimer = 0;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (lastData) render(lastData.rows, lastData.total); }, 200);
+});
 </script>
 </body>
 </html>
