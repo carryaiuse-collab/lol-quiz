@@ -33,6 +33,26 @@ GitHub Pages（純靜態前端）＋ Google Apps Script（API）＋ Google 試�
 - 試算表：`LCP 鐵粉段位賽 排行榜`，資料在 `results` 分頁
 - Apps Script 專案：`LCP 排行榜 API`，部署為網頁應用程式（執行身分＝擁有者，存取權＝所有人）
 
+## 待辦：換成自訂網域
+
+目前網址會露出 GitHub 帳號名稱。改用 `carry.live` 的子網域可讓網址列、QR、分享卡
+全部乾淨。**順序不能顛倒**——只要 repo 裡出現 `CNAME` 檔案，GitHub 就會立刻把站台
+切到該網域，DNS 還沒生效的話線上會直接掛掉。
+
+1. 到 carry.live 的 DNS（GoDaddy）新增一筆：
+
+   | 類型 | 主機名稱 | 指向 | TTL |
+   |---|---|---|---|
+   | CNAME | `quiz` | `carryaiuse-collab.github.io` | 預設即可 |
+
+2. 等生效（`nslookup -type=CNAME quiz.carry.live` 查得到即可）
+3. `python tools/switch-domain.py quiz.carry.live`
+   —— 會先驗證 DNS，沒生效就拒絕執行；通過才改寫所有網址、寫 CNAME、重產並**解碼驗證** QR
+4. `git add -A && git commit && git push`
+5. GitHub repo → Settings → Pages → 等憑證簽發完成後勾選 **Enforce HTTPS**
+
+**QR 要等網址定案後再印**，換網址後舊的 QR 就失效。
+
 ## API
 
 只有兩個動作。**刻意沒有刪除端點**，所以外部無法清空排行榜。
