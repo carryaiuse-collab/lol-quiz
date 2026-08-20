@@ -255,14 +255,6 @@
     .result-wrap.reveal .score-big { animation:scoreIn .45s ease-out .1s backwards; }
     .result-wrap.reveal .rank-pip { animation:pipIn .34s ease-out backwards; animation-delay:var(--d,0ms); }
 
-    /* 5. ember sweep : cheap transition for ordinary screen changes */
-    #sweep { position:fixed; inset:0; z-index:55; pointer-events:none; display:none; overflow:hidden; }
-    #sweep::before { content:''; position:absolute; top:0; bottom:0; left:-45%; width:36%;
-      background:linear-gradient(90deg,transparent,rgba(247,183,51,.12),rgba(242,118,46,.5),rgba(255,224,164,.85),rgba(242,118,46,.5),transparent);
-      filter:blur(7px); }
-    #sweep.go::before { animation:sweepAcross .72s cubic-bezier(.35,0,.2,1) forwards; }
-    @keyframes sweepAcross { to{left:112%} }
-
     /* 6. burn-through : used once, on the last question -> result */
     #burn { position:fixed; inset:-6%; z-index:60; pointer-events:none; display:none; opacity:0;
       transition:opacity .18s ease;
@@ -355,7 +347,6 @@
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="burnEdge" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.013 0.019" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="36" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
-<div id="sweep" aria-hidden="true"></div>
 <div id="burn" aria-hidden="true"></div>
 
 <script>
@@ -414,25 +405,22 @@ const QUIZ_TITLE={zh:'LCP Ranked Fan Quiz: The Ultimate Lore Challenge',en:'LCP 
 let lang='zh',playerName='',current=0,score=0,answers=[],answered=false,startTime=0,elapsedSec=0,timerHandle=null,prevScreen='screen-name',detailOpen=false;
 const $=id=>document.getElementById(id);function T(){return STRINGS[lang]}
 function getRankObj(s){const idx=RANK_BASE.findIndex(r=>s>=r.min&&s<=r.max);const i=idx>=0?idx:0;return {...RANK_BASE[i],name:T().rankNames[i]}}
-function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');if(!suppressSweep)playSweep()}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active')}
 
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-let suppressSweep=false;
-
-function playSweep(){if(reduceMotion())return;const el=$('sweep');el.style.display='block';el.classList.remove('go');void el.offsetWidth;el.classList.add('go');setTimeout(()=>{el.style.display='none';el.classList.remove('go')},760)}
 
 /** fade the current question out before the next one is built */
 function leaveQuestion(){return new Promise(done=>{if(reduceMotion())return done();const q=$('question-text'),g=$('options-grid');q.classList.add('q-leaving');g.classList.add('q-leaving');setTimeout(()=>{q.classList.remove('q-leaving');g.classList.remove('q-leaving');done()},175)})}
 
 /** cover the screen, swap underneath, then burn the cover away from the centre */
 function burnTo(id){return new Promise(done=>{
-  if(reduceMotion()){suppressSweep=true;showScreen(id);suppressSweep=false;return done()}
+  if(reduceMotion()){showScreen(id);return done()}
   const el=$('burn');
   el.style.setProperty('--r','0%');
   el.style.display='block';
   requestAnimationFrame(()=>{el.style.opacity='1'});
   setTimeout(()=>{
-    suppressSweep=true;showScreen(id);suppressSweep=false;
+    showScreen(id);
     const t0=performance.now(),dur=800;
     // rAF is paused while the tab is hidden. Without a timer guard the promise
     // would never settle and the result screen would stay blank for anyone who
